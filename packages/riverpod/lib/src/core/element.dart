@@ -718,12 +718,35 @@ depending on itself.
   ///
   /// This work is only performed if a dependency has notified that it might
   /// need to be re-executed.
+  ///
+  /// Dependencies listened to with `weak: true` are skipped: a weak listener
+  /// neither initializes a provider nor keeps it alive, so reading its owner
+  /// must not rebuild it either. Whatever holds that provider keeps it up to date.
   void _maybeRebuildDependencies() {
     if (!_dependencyMayHaveChanged) return;
 
     _dependencyMayHaveChanged = false;
 
-    visitAncestors((element) => element.flush());
+    _visitStrongAncestors((element) => element.flush());
+  }
+
+  void _visitStrongAncestors(void Function(ProviderElement element) visitor) {
+    if (subscriptions case final subscriptions?) {
+      for (var i = 0; i < subscriptions.length; i++) {
+        final sub = subscriptions[i];
+        if (sub.weak) continue;
+
+        visitor(sub.impl._listenedElement);
+      }
+    }
+    if (_inactiveSubscriptions case final inactiveSubscriptions?) {
+      for (var i = 0; i < inactiveSubscriptions.length; i++) {
+        final sub = inactiveSubscriptions[i];
+        if (sub.weak) continue;
+
+        visitor(sub.impl._listenedElement);
+      }
+    }
   }
 
   // Hook for async provider to init state with AsyncLoading

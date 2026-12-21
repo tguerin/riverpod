@@ -1178,6 +1178,31 @@ void main() {
           },
         );
 
+        test(
+          'reading the listener does not rebuild a dirty provider it listens to weakly',
+          () {
+            final container = ProviderContainer.test();
+            var buildCount = 0;
+            final dep = StateProvider((ref) {
+              buildCount++;
+              return 0;
+            });
+            final provider = Provider((ref) {
+              ref.listen(dep, weak: true, (previous, next) {});
+              return 0;
+            });
+
+            container.read(dep);
+            container.read(provider);
+            container.invalidate(dep);
+            expect(buildCount, 1);
+
+            container.read(provider);
+
+            expect(buildCount, 1);
+          },
+        );
+
         test('closing the subscription removes the listener', () {
           final container = ProviderContainer.test();
           final provider = Provider((ref) => Object());
